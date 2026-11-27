@@ -92,7 +92,7 @@ const filterOptions: Array<{ key: PopularCaptionsFilter; label: string }> = [
 ];
 
 export default function PopularCaptionsPageClient({
-  initialFilter = "week",
+  initialFilter = "all",
   pastWeekHref,
   pastMonthHref,
   pastYearHref,
@@ -106,8 +106,8 @@ export default function PopularCaptionsPageClient({
   const [isLoading, setIsLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [itemsPerPage, setItemsPerPage] = useState(8);
-  const [visibleCount, setVisibleCount] = useState(8);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
@@ -477,63 +477,63 @@ export default function PopularCaptionsPageClient({
         </div>
       </div>
       <div className="flex-1 w-full flex flex-col gap-6 p-4 relative">
-        <div className="flex justify-center w-full">
-          <div className="relative w-full max-w-xl">
-            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setVisibleCount(itemsPerPage);
-              }}
-              placeholder="Search captions"
-              aria-label="Search captions"
-              className="w-full rounded-full border border-border bg-background/80 pl-11 pr-4 py-3 text-sm
+        <div className="relative flex h-12 items-center justify-end w-full max-w-7xl mx-auto px-4">
+          <div className="absolute left-1/2 w-full max-w-xl -translate-x-1/2 px-2">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setVisibleCount(itemsPerPage);
+                }}
+                placeholder="Search captions and images"
+                aria-label="Search captions and images"
+                className="w-full rounded-full border border-border bg-background/80 pl-11 pr-4 py-3 text-sm
                          text-foreground shadow-sm outline-none transition focus:border-primary/60
                          focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end items-center w-full max-w-7xl mx-auto px-4">
-            <div className="flex items-center gap-4">
-              <span className="text-sm text-muted-foreground">Show</span>
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center gap-2 bg-background/30 border border-primary/20
-                            rounded-lg px-3 py-1.5 text-sm text-primary
-                            hover:border-primary/40 transition-colors duration-200"
-                >
-                  {itemsPerPage}
-                  <IconChevronDown className="w-4 h-4" />
-                </button>
-                {isDropdownOpen && (
-                  <div
-                    className="absolute right-0 mt-2 w-20 bg-background/90 border
-                                  border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
-                  >
-                    {[4, 8, 12, 16, 20, 24].map((value) => (
-                      <button
-                        key={value}
-                        onClick={() => {
-                          handleItemsPerPageChange(value.toString());
-                          setIsDropdownOpen(false);
-                        }}
-                        className="w-full px-3 py-2 text-sm text-primary hover:bg-primary/10
-                                  transition-colors duration-200 text-left"
-                      >
-                        {value}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <span className="text-sm text-muted-foreground">at a time</span>
+              />
             </div>
           </div>
+
+          <div className="relative z-10 flex items-center gap-2 sm:gap-4">
+            <span className="hidden text-sm text-muted-foreground sm:inline">Show</span>
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center gap-2 bg-background/30 border border-primary/20
+                          rounded-lg px-3 py-1.5 text-sm text-primary
+                          hover:border-primary/40 transition-colors duration-200"
+              >
+                {itemsPerPage}
+                <IconChevronDown className="w-4 h-4" />
+              </button>
+              {isDropdownOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-20 bg-background/90 border
+                             border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
+                >
+                  {[10, 15, 20, 25].map((value) => (
+                    <button
+                      key={value}
+                      onClick={() => {
+                        handleItemsPerPageChange(value.toString());
+                        setIsDropdownOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-sm text-primary hover:bg-primary/10
+                                 transition-colors duration-200 text-left"
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <span className="hidden text-sm text-muted-foreground md:inline">at a time</span>
+          </div>
         </div>
+      </div>
       {visibleCaptions.length === 0 ? (
         <p className="text-center text-gray-400 mt-12 text-lg">
           {searchTerm.trim() ? "No captions match your search." : "No captions found."}

@@ -75,12 +75,12 @@ export function GenerateRoasts({
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('')
   const [commonUsePage, setCommonUsePage] = useState(1)
-  const [commonUsePageSize, setCommonUsePageSize] = useState(8)
+  const [commonUsePageSize, setCommonUsePageSize] = useState(10)
   const [commonUseTotalCount, setCommonUseTotalCount] = useState(0)
   const [isItemsDropdownOpen, setIsItemsDropdownOpen] = useState(false)
   const [librarySearchTerm, setLibrarySearchTerm] = useState('')
-  const [libraryPageSize, setLibraryPageSize] = useState(8)
-  const [libraryVisibleCount, setLibraryVisibleCount] = useState(8)
+  const [libraryPageSize, setLibraryPageSize] = useState(10)
+  const [libraryVisibleCount, setLibraryVisibleCount] = useState(10)
   const [isLibraryDropdownOpen, setIsLibraryDropdownOpen] = useState(false)
   const [tab, setTab] = useState<'banger' | 'library'>('banger')
   const [isUrlModalOpen, setIsUrlModalOpen] = useState(false)
@@ -92,7 +92,7 @@ export function GenerateRoasts({
     title: 'Some captions are ready',
     description: 'Some humor flavors could not finish. Showing the captions that succeeded.',
   })
-  const itemsPerPageOptions = [4, 8, 12, 16, 20, 24]
+  const itemsPerPageOptions = [10, 15, 20, 25]
   const hasMoreCommonImages = commonUseImages.length < commonUseTotalCount
   const isInitialCommonImagesLoading = isLoadingCommonImages && commonUsePage === 1
 

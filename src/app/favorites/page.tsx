@@ -53,8 +53,8 @@ export default function SavedCaptionsPage() {
   const { toast } = useToast();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(8);
-  const [itemsPerPage, setItemsPerPage] = useState(8);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -210,15 +210,15 @@ export default function SavedCaptionsPage() {
               ({displayCount})
             </span>
           </h1>
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="relative flex h-10 items-center justify-end gap-3 text-sm">
             <Input
               value={searchTerm}
               onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder="Search captions"
-              className="h-[40px] max-w-[220px] text-left"
-              aria-label="Search favorite captions"
+              placeholder="Search captions and images"
+              className="absolute left-1/2 h-[40px] w-[220px] max-w-[55%] -translate-x-1/2 text-left"
+              aria-label="Search favorite captions and images"
             />
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="relative z-10 flex items-center gap-2 sm:gap-4">
               <span className="text-muted-foreground hidden sm:inline">Show</span>
               <div className="relative" ref={dropdownRef}>
                 <button
@@ -235,7 +235,7 @@ export default function SavedCaptionsPage() {
                     className="absolute right-0 mt-2 w-20 bg-background/90 border
                                   border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
                   >
-                    {[4, 8, 12, 16, 20, 24].map((value) => (
+                    {[10, 15, 20, 25].map((value) => (
                       <button
                         key={value}
                         onClick={() => {

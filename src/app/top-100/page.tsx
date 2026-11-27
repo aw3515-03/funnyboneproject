@@ -72,8 +72,8 @@ export default function PopularCaptionsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [itemsPerPage, setItemsPerPage] = useState(8);
-  const [visibleCount, setVisibleCount] = useState(8);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
@@ -81,7 +81,7 @@ export default function PopularCaptionsPage() {
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [savedCaptions, setSavedCaptions] = useState<string[]>([]);
 
-  const [filter, setFilter] = useState<"all" | "year" | "past30" | "week">("week");
+  const [filter, setFilter] = useState<"all" | "year" | "past30" | "week">("all");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -412,7 +412,7 @@ export default function PopularCaptionsPage() {
                     className="absolute right-0 mt-2 w-20 bg-background/90 border
                                   border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
                   >
-                    {[4, 8, 12, 16, 20, 24].map((value) => (
+                    {[10, 15, 20, 25].map((value) => (
                       <button
                         key={value}
                         onClick={() => {
