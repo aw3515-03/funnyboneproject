@@ -5,7 +5,7 @@ import { BookmarkButton } from '@/components/ui/bookmark-button'
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa6'
 import { updateCaptionPublicAction } from '@/app/actions/captions'
 import { useToast } from '@/hooks/use-toast'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { BrandImage } from '@/components/brand-image'
 import { useRouter } from 'next/navigation'
 import { LoginPromptModal } from '@/components/ui/login-prompt-modal'
@@ -18,7 +18,9 @@ import {
 import {
   addCaptionCommentAction,
   fetchCaptionCommentsAction,
+  toggleCaptionCommentVoteAction,
 } from '@/app/actions/comments'
+import { ChevronUp, ChevronDown, MessageCircle } from 'lucide-react'
 
 export function CaptionViewV2({
   id,
@@ -62,6 +64,7 @@ export function CaptionViewV2({
   const [isSaved, setIsSaved] = useState(saved)
   const [comments, setComments] = useState<CaptionComment[]>([])
   const [commentDraft, setCommentDraft] = useState('')
+  const [replyToId, setReplyToId] = useState<string | null>(null)
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [showLoginPrompt, setShowLoginPrompt] = useState(false)
@@ -96,9 +99,12 @@ export function CaptionViewV2({
             captionComments.map((comment) => ({
               id: comment.id,
               content: comment.content,
-              createdAt: comment.created_at,
+              createdAt: comment.created_datetime_utc,
               author: 'User',
               userId: comment.profile_id,
+              parentId: comment.parent_comment_id ?? null,
+              likeCount: comment.like_count ?? 0,
+              voteValue: comment.vote_value ?? null,
             })),
           )
           return
@@ -131,23 +137,28 @@ export function CaptionViewV2({
 
     setIsSubmittingComment(true)
     try {
-      const savedComment = await addCaptionCommentAction(id, trimmedComment)
+      const savedComment = await addCaptionCommentAction(id, trimmedComment, replyToId)
       const nextComment: CaptionComment = {
         id: savedComment?.id ?? `${id}-${Date.now()}`,
         content: savedComment?.content ?? trimmedComment,
-        createdAt: savedComment?.created_at ?? new Date().toISOString(),
+        createdAt: savedComment?.created_datetime_utc ?? new Date().toISOString(),
         author: 'User',
         userId: savedComment?.profile_id ?? null,
+        parentId: savedComment?.parent_comment_id ?? replyToId,
+        likeCount: 0,
+        voteValue: null,
       }
 
       setComments((previousComments) => [...previousComments, nextComment])
       setCommentDraft('')
+      setReplyToId(null)
     } catch (error) {
       console.warn('Supabase comment write failed; falling back to local storage.', error)
       try {
-        const updatedComments = addCaptionComment(id, trimmedComment, 'You')
+        const updatedComments = addCaptionComment(id, trimmedComment, 'You', null, replyToId)
         setComments(updatedComments)
         setCommentDraft('')
+        setReplyToId(null)
       } catch (localError) {
         console.error('Error posting comment:', localError)
         toast({
@@ -220,6 +231,67 @@ export function CaptionViewV2({
       })
     } finally {
       setIsPosting(false)
+    }
+  }
+
+  const commentsRef = useRef<HTMLDivElement>(null)
+
+  const handleReply = (commentId: string) => {
+    if (!isAuthenticated) {
+      setShowLoginPrompt(true)
+      return
+    }
+    setReplyToId(commentId)
+    setCommentDraft('')
+    commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }
+
+  const handleCommentVote = async (commentId: string, nextVote: 1 | -1) => {
+    if (!isAuthenticated) {
+      setShowLoginPrompt(true)
+      return
+    }
+
+    const previous = comments.find((comment) => comment.id === commentId)
+    if (!previous) return
+
+    const removingVote = previous.voteValue === nextVote
+    const previousVote = previous.voteValue ?? null
+    const nextVoteState = removingVote ? null : nextVote
+    const scoreDelta =
+      previousVote === null
+        ? nextVote
+        : removingVote
+        ? -previousVote
+        : nextVote - previousVote
+
+    setComments((current) =>
+      current.map((comment) =>
+        comment.id === commentId
+          ? {
+              ...comment,
+              voteValue: nextVoteState,
+              likeCount: (comment.likeCount ?? 0) + scoreDelta,
+            }
+          : comment,
+      ),
+    )
+
+    try {
+      await toggleCaptionCommentVoteAction(commentId, nextVote)
+    } catch (error) {
+      setComments((current) =>
+        current.map((comment) =>
+          comment.id === commentId
+            ? { ...comment, voteValue: previousVote, likeCount: previous.likeCount ?? 0 }
+            : comment,
+        ),
+      )
+      toast({
+        title: 'Vote failed',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      })
     }
   }
 
@@ -302,6 +374,18 @@ export function CaptionViewV2({
 
         {/* Actions row */}
         <div className="flex items-center w-full max-w-sm mt-6">
+          <div className="flex-1 flex justify-center">
+            <button
+              type="button"
+              onClick={() => commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className={`flex h-12 items-center gap-2 rounded-full px-3 ${hoverBgClass} transition-colors duration-200`}
+              aria-label={`Open comments, ${comments.length} comments`}
+            >
+              <MessageCircle className={`h-6 w-6 ${iconColorClass}`} />
+              <span className={`text-sm font-normal ${iconColorClass}`}>{comments.length}</span>
+            </button>
+          </div>
+
           {/* Left section - Bookmark button */}
           <div className="flex-1 flex justify-center">
             <div
@@ -373,7 +457,7 @@ export function CaptionViewV2({
           </div>
         </div>
 
-        <div className="w-full max-w-xl mt-8 rounded-2xl border border-border/60 bg-background/40 p-4">
+        <div ref={commentsRef} className="w-full max-w-xl mt-8 rounded-2xl border border-border/60 bg-background/40 p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Comments
@@ -385,18 +469,61 @@ export function CaptionViewV2({
             {comments.length === 0 ? (
               <p className="text-sm text-muted-foreground">No comments yet. Be the first to react.</p>
             ) : (
-              comments.slice(-5).map((comment) => (
-                <div
-                  key={comment.id}
-                  className="rounded-xl border border-border/60 bg-card/40 p-3 text-left"
-                >
-                  <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{comment.author}</span>
-                    <time>{new Date(comment.createdAt).toLocaleDateString()}</time>
-                  </div>
-                  <p className="text-sm leading-relaxed text-foreground/90">{comment.content}</p>
-                </div>
-              ))
+              (() => {
+                const roots = comments
+                  .filter((comment) => !comment.parentId)
+                  .sort((a, b) => (b.likeCount ?? 0) - (a.likeCount ?? 0) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+                return roots.map((comment) => {
+                  const replies = comments
+                    .filter((reply) => reply.parentId === comment.id)
+                    .sort((a, b) => (b.likeCount ?? 0) - (a.likeCount ?? 0) || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+
+                  return (
+                    <div key={comment.id} className="space-y-2">
+                      <div className="rounded-xl border border-border/60 bg-card/40 p-3 text-left">
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">{comment.author}</span>
+                          <time>{new Date(comment.createdAt).toLocaleDateString()}</time>
+                        </div>
+                        <p className="text-sm leading-relaxed text-foreground/90">{comment.content}</p>
+                        <div className="mt-2 flex items-center gap-1">
+                          <button onClick={() => handleReply(comment.id)} className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${hoverBgClass}`}>
+                            <MessageCircle className="h-3.5 w-3.5" /> Reply
+                          </button>
+                          <button onClick={() => handleCommentVote(comment.id, 1)} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${hoverBgClass} ${comment.voteValue === 1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Upvote comment">
+                            <ChevronUp className="h-4 w-4" />
+                          </button>
+                          <span className="min-w-6 text-center text-xs font-bold text-foreground">{comment.likeCount ?? 0}</span>
+                          <button onClick={() => handleCommentVote(comment.id, -1)} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${hoverBgClass} ${comment.voteValue === -1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Downvote comment">
+                            <ChevronDown className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {replies.map((reply) => (
+                        <div key={reply.id} className="ml-5 border-l border-border/70 pl-3">
+                          <div className="rounded-xl border border-border/60 bg-card/30 p-3 text-left">
+                            <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                              <span className="font-medium text-foreground">{reply.author}</span>
+                              <time>{new Date(reply.createdAt).toLocaleDateString()}</time>
+                            </div>
+                            <p className="text-sm leading-relaxed text-foreground/90">{reply.content}</p>
+                            <div className="mt-2 flex items-center gap-1">
+                              <button onClick={() => handleReply(comment.id)} className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${hoverBgClass}`}>
+                                <MessageCircle className="h-3.5 w-3.5" /> Reply
+                              </button>
+                              <button onClick={() => handleCommentVote(reply.id, 1)} className={`rounded-lg px-2 py-1 ${hoverBgClass} ${reply.voteValue === 1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Upvote reply"><ChevronUp className="h-4 w-4" /></button>
+                              <span className="min-w-6 text-center text-xs font-bold text-foreground">{reply.likeCount ?? 0}</span>
+                              <button onClick={() => handleCommentVote(reply.id, -1)} className={`rounded-lg px-2 py-1 ${hoverBgClass} ${reply.voteValue === -1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Downvote reply"><ChevronDown className="h-4 w-4" /></button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })
+              })()
             )}
           </div>
 
@@ -406,7 +533,7 @@ export function CaptionViewV2({
               onChange={(event) => setCommentDraft(event.target.value)}
               rows={3}
               maxLength={500}
-              placeholder={isAuthenticated ? 'Share your take...' : 'Log in to join the conversation'}
+              placeholder={replyToId ? 'Write a reply...' : isAuthenticated ? 'Share your take...' : 'Log in to join the conversation'}
               className="w-full resize-none rounded-xl border border-border bg-background/50 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
               disabled={isSubmittingComment}
             />
@@ -423,6 +550,14 @@ export function CaptionViewV2({
             </div>
           </div>
         </div>
+
+        {/* Reply info banner */}
+        {replyToId && (
+          <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground">
+            <span>Replying to comment</span>
+            <button type="button" onClick={() => setReplyToId(null)} className="font-semibold text-primary hover:underline">Cancel</button>
+          </div>
+        )}
       </div>
 
       <LoginPromptModal

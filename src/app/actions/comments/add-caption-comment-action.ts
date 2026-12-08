@@ -2,7 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 
-export async function addCaptionCommentAction(captionId: string, content: string) {
+export async function addCaptionCommentAction(captionId: string, content: string, parentCommentId: string | null = null) {
   const supabase = await createClient();
   const trimmed = content.trim();
 
@@ -25,10 +25,11 @@ export async function addCaptionCommentAction(captionId: string, content: string
       caption_id: captionId,
       profile_id: user.id,
       content: trimmed,
+      parent_comment_id: parentCommentId,
       created_by_user_id: user.id,
       modified_by_user_id: user.id,
     })
-    .select("id, caption_id, profile_id, content, created_at, created_by_user_id")
+    .select("id, caption_id, profile_id, content, created_datetime_utc, created_by_user_id, parent_comment_id, like_count")
     .single();
 
   if (error) {

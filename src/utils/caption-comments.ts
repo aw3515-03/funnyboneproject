@@ -4,6 +4,9 @@ export type CaptionComment = {
   createdAt: string
   author: string
   userId?: string | null
+  parentId?: string | null
+  likeCount?: number
+  voteValue?: 1 | -1 | null
 }
 
 const STORAGE_PREFIX = 'funnybone-caption-comments-v1'
@@ -33,6 +36,9 @@ export function normalizeComment(comment: Partial<CaptionComment>): CaptionComme
     createdAt,
     author,
     userId: typeof comment.userId === 'string' ? comment.userId : null,
+    parentId: typeof comment.parentId === 'string' ? comment.parentId : null,
+    likeCount: typeof comment.likeCount === 'number' ? comment.likeCount : 0,
+    voteValue: comment.voteValue === 1 || comment.voteValue === -1 ? comment.voteValue : null,
   }
 }
 
@@ -78,6 +84,7 @@ export function addCaptionComment(
   content: string,
   author = 'You',
   userId?: string | null,
+  parentId: string | null = null,
 ) {
   const cleanedContent = content.trim()
 
@@ -95,6 +102,9 @@ export function addCaptionComment(
     createdAt: new Date().toISOString(),
     author,
     userId: userId ?? null,
+    parentId,
+    likeCount: 0,
+    voteValue: null,
   }
 
   const existingComments = getStoredCommentsForCaption(captionId)

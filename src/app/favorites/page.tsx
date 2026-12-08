@@ -13,6 +13,7 @@ import { BookmarkButton } from "@/components/ui/bookmark-button";
 import { buildCaptionShareUrl } from "@/utils/site-url";
 import { BrandImage } from "@/components/brand-image";
 import { Input } from "@/components/ui/input";
+import { fetchCaptionCommentCountsAction } from "@/app/actions/comments";
 
 const THUMBNAIL_SIZES = [320, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840] as const;
 
@@ -50,6 +51,7 @@ const generateThumbnailUrls = (
 
 export default function SavedCaptionsPage() {
   const [savedCaptions, setSavedCaptions] = useState<SavedCaption[]>([]);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const { toast } = useToast();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -112,6 +114,14 @@ export default function SavedCaptionsPage() {
       isActive = false;
     };
   }, [toast, router]);
+
+  useEffect(() => {
+    if (savedCaptions.length === 0) {
+      setCommentCounts({});
+      return;
+    }
+    void fetchCaptionCommentCountsAction(savedCaptions.map((caption) => caption.id)).then(setCommentCounts);
+  }, [savedCaptions]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -342,6 +352,9 @@ export default function SavedCaptionsPage() {
                               }}
                             >
                               <MessageCircle className="h-4 w-4" />
+                              <span className="ml-1 text-sm font-normal">
+                                {commentCounts[caption.id] ?? 0}
+                              </span>
                             </button>
 
                             <div

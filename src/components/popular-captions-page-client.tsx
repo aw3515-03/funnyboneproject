@@ -30,6 +30,7 @@ import {
 import { CaptionModal } from "@/components/ui/caption-modal";
 import { BookmarkButton } from "@/components/ui/bookmark-button";
 import { Top100CaptionImage } from "@/components/top-100-caption-image";
+import { fetchCaptionCommentCountsAction } from "@/app/actions/comments";
 
 // functions to load in our pregenrated thumbnails
 const THUMBNAIL_SIZES = [320, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840] as const;
@@ -115,6 +116,7 @@ export default function PopularCaptionsPageClient({
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(initialIsAuthenticated);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [savedCaptions, setSavedCaptions] = useState<string[]>([]);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const isFirstLoad = useRef(true);
 
   const [filter, setFilter] = useState<PopularCaptionsFilter>(initialFilter);
@@ -165,6 +167,14 @@ export default function PopularCaptionsPageClient({
 
     fetchData();
   }, [toast, filter]);
+
+  useEffect(() => {
+    if (popularCaptions.length === 0) {
+      setCommentCounts({});
+      return;
+    }
+    void fetchCaptionCommentCountsAction(popularCaptions.map((caption) => caption.id)).then(setCommentCounts);
+  }, [popularCaptions]);
 
   useEffect(() => {
     const fetchSavedCaptions = async () => {
@@ -674,6 +684,9 @@ export default function PopularCaptionsPageClient({
                           }}
                         >
                           <MessageCircle className="h-4 w-4" />
+                          <span className="ml-1 text-sm font-normal">
+                            {commentCounts[caption.id] ?? 0}
+                          </span>
                         </button>
 
                         <div
