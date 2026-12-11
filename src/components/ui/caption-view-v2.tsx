@@ -12,15 +12,17 @@ import { LoginPromptModal } from '@/components/ui/login-prompt-modal'
 import { checkAuthStatusAction } from '@/app/actions/auth/check-auth-status'
 import {
   addCaptionComment,
+  deleteStoredCommentForCaption,
   getStoredCommentsForCaption,
   type CaptionComment,
 } from '@/utils/caption-comments'
 import {
   addCaptionCommentAction,
+  deleteCaptionCommentAction,
   fetchCaptionCommentsAction,
   toggleCaptionCommentVoteAction,
 } from '@/app/actions/comments'
-import { ChevronUp, ChevronDown, MessageCircle } from 'lucide-react'
+import { ChevronUp, ChevronDown, MessageCircle, Trash2 } from 'lucide-react'
 
 export function CaptionViewV2({
   id,
@@ -67,6 +69,7 @@ export function CaptionViewV2({
   const [replyToId, setReplyToId] = useState<string | null>(null)
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [showLoginPrompt, setShowLoginPrompt] = useState(false)
   const { toast } = useToast()
   const router = useRouter()
@@ -91,6 +94,7 @@ export function CaptionViewV2({
     const loadCommentState = async () => {
       const authStatus = await checkAuthStatusAction()
       setIsAuthenticated(authStatus.isAuthenticated && !authStatus.isAnonymous)
+      setCurrentUserId(authStatus.userId)
 
       try {
         const captionComments = await fetchCaptionCommentsAction(id)
@@ -155,7 +159,7 @@ export function CaptionViewV2({
     } catch (error) {
       console.warn('Supabase comment write failed; falling back to local storage.', error)
       try {
-        const updatedComments = addCaptionComment(id, trimmedComment, 'You', null, replyToId)
+        const updatedComments = addCaptionComment(id, trimmedComment, 'You', currentUserId, replyToId)
         setComments(updatedComments)
         setCommentDraft('')
         setReplyToId(null)
@@ -292,6 +296,50 @@ export function CaptionViewV2({
         description: error instanceof Error ? error.message : 'Please try again.',
         variant: 'destructive',
       })
+    }
+  }
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!isAuthenticated) {
+      setShowLoginPrompt(true)
+      return
+    }
+
+    const previousComment = comments.find((comment) => comment.id === commentId)
+    if (!previousComment || previousComment.content === '[deleted]') return
+
+    setComments((current) =>
+      current.map((comment) =>
+        comment.id === commentId ? { ...comment, content: '[deleted]' } : comment,
+      ),
+    )
+
+    try {
+      await deleteCaptionCommentAction(commentId)
+      toast({
+        title: 'Comment deleted',
+        description: 'The comment was changed to [deleted].',
+      })
+    } catch (error) {
+      try {
+        setComments(deleteStoredCommentForCaption(id, commentId))
+        toast({
+          title: 'Comment deleted',
+          description: 'The comment was changed to [deleted].',
+        })
+      } catch (localError) {
+        setComments((current) =>
+          current.map((comment) =>
+            comment.id === commentId ? previousComment : comment,
+          ),
+        )
+        console.error('Error deleting comment:', localError)
+        toast({
+          title: 'Delete failed',
+          description: error instanceof Error ? error.message : 'Please try again.',
+          variant: 'destructive',
+        })
+      }
     }
   }
 
@@ -498,6 +546,16 @@ export function CaptionViewV2({
                           <button onClick={() => handleCommentVote(comment.id, -1)} className={`flex items-center gap-1 rounded-lg px-2 py-1 ${hoverBgClass} ${comment.voteValue === -1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Downvote comment">
                             <ChevronDown className="h-4 w-4" />
                           </button>
+                          {comment.content !== '[deleted]' && comment.userId === currentUserId && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteComment(comment.id)}
+                              className={`ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-destructive ${hoverBgClass}`}
+                              aria-label="Delete comment"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -516,6 +574,16 @@ export function CaptionViewV2({
                               <button onClick={() => handleCommentVote(reply.id, 1)} className={`rounded-lg px-2 py-1 ${hoverBgClass} ${reply.voteValue === 1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Upvote reply"><ChevronUp className="h-4 w-4" /></button>
                               <span className="min-w-6 text-center text-xs font-bold text-foreground">{reply.likeCount ?? 0}</span>
                               <button onClick={() => handleCommentVote(reply.id, -1)} className={`rounded-lg px-2 py-1 ${hoverBgClass} ${reply.voteValue === -1 ? 'bg-primary text-primary-foreground' : ''}`} aria-label="Downvote reply"><ChevronDown className="h-4 w-4" /></button>
+                              {reply.content !== '[deleted]' && reply.userId === currentUserId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteComment(reply.id)}
+                                  className={`ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-destructive ${hoverBgClass}`}
+                                  aria-label="Delete reply"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -113,6 +113,15 @@ export function addCaptionComment(
   return updatedComments
 }
 
+export function deleteStoredCommentForCaption(captionId: string, commentId: string) {
+  const existingComments = getStoredCommentsForCaption(captionId)
+  const updatedComments = existingComments.map((comment) =>
+    comment.id === commentId ? { ...comment, content: '[deleted]' } : comment,
+  )
+  saveStoredCommentsForCaption(captionId, updatedComments)
+  return updatedComments
+}
+
 export function clearCaptionCommentsForCaption(captionId: string) {
   if (typeof window !== 'undefined') {
     window.localStorage.removeItem(getCaptionCommentStorageKey(captionId))
