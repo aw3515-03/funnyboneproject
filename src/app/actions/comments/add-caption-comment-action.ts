@@ -36,5 +36,15 @@ export async function addCaptionCommentAction(captionId: string, content: string
     throw new Error(error.message || "Failed to add comment.");
   }
 
-  return data;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("first_name, last_name")
+    .eq("id", user.id)
+    .single();
+
+  return {
+    ...data,
+    first_name: profile?.first_name ?? null,
+    last_name: profile?.last_name ?? null,
+  };
 }

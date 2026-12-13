@@ -12,6 +12,8 @@ export type CaptionCommentRecord = {
   parent_comment_id?: string | null;
   like_count?: number | null;
   vote_value?: 1 | -1 | null;
+  first_name?: string | null;
+  last_name?: string | null;
 };
 
 export async function fetchCaptionCommentsAction(captionId: string) {
@@ -28,27 +30,43 @@ export async function fetchCaptionCommentsAction(captionId: string) {
   }
 
   const comments = (data ?? []) as Omit<CaptionCommentRecord, "vote_value">[];
+  if (comments.length === 0) return [] as CaptionCommentRecord[];
+
+  const profileIds = [...new Set(comments.map((comment) => comment.profile_id))];
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, first_name, last_name")
+    .in("id", profileIds);
+
+  const profileById = new Map(
+    (profiles ?? []).map((profile) => [profile.id, profile]),
+  );
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || comments.length === 0) {
-    return comments as CaptionCommentRecord[];
+  let voteByComment = new Map<string, 1 | -1>();
+  if (user) {
+    const commentIds = comments.map((comment) => comment.id);
+    const { data: votes } = await supabase
+      .from("caption_comment_votes")
+      .select("comment_id, vote_value")
+      .eq("profile_id", user.id)
+      .in("comment_id", commentIds);
+
+    voteByComment = new Map(
+      (votes ?? []).map((vote) => [vote.comment_id, vote.vote_value as 1 | -1]),
+    );
   }
 
-  const commentIds = comments.map((comment) => comment.id);
-  const { data: votes } = await supabase
-    .from("caption_comment_votes")
-    .select("comment_id, vote_value")
-    .eq("profile_id", user.id)
-    .in("comment_id", commentIds);
-
-  const voteByComment = new Map(
-    (votes ?? []).map((vote) => [vote.comment_id, vote.vote_value as 1 | -1]),
-  );
-
-  return comments.map((comment) => ({
-    ...comment,
-    vote_value: voteByComment.get(comment.id) ?? null,
-  })) as CaptionCommentRecord[];
+  return comments.map((comment) => {
+    const profile = profileById.get(comment.profile_id);
+    return {
+      ...comment,
+      first_name: profile?.first_name ?? null,
+      last_name: profile?.last_name ?? null,
+      vote_value: voteByComment.get(comment.id) ?? null,
+    };
+  }) as CaptionCommentRecord[];
 }

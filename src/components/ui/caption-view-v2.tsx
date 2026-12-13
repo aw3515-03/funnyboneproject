@@ -24,6 +24,11 @@ import {
 } from '@/app/actions/comments'
 import { ChevronUp, ChevronDown, MessageCircle, Trash2 } from 'lucide-react'
 
+function formatCommentAuthor(firstName?: string | null, lastName?: string | null) {
+  const name = [firstName?.trim(), lastName?.trim()].filter(Boolean).join(' ')
+  return name || 'User'
+}
+
 export function CaptionViewV2({
   id,
   imageUrl,
@@ -104,7 +109,7 @@ export function CaptionViewV2({
               id: comment.id,
               content: comment.content,
               createdAt: comment.created_datetime_utc,
-              author: 'User',
+              author: formatCommentAuthor(comment.first_name, comment.last_name),
               userId: comment.profile_id,
               parentId: comment.parent_comment_id ?? null,
               likeCount: comment.like_count ?? 0,
@@ -146,7 +151,7 @@ export function CaptionViewV2({
         id: savedComment?.id ?? `${id}-${Date.now()}`,
         content: savedComment?.content ?? trimmedComment,
         createdAt: savedComment?.created_datetime_utc ?? new Date().toISOString(),
-        author: 'User',
+        author: formatCommentAuthor(savedComment?.first_name, savedComment?.last_name),
         userId: savedComment?.profile_id ?? null,
         parentId: savedComment?.parent_comment_id ?? replyToId,
         likeCount: 0,
