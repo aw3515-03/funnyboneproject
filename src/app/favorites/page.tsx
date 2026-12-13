@@ -55,8 +55,8 @@ export default function SavedCaptionsPage() {
   const { toast } = useToast();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(10);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(25);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
   const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -245,7 +245,7 @@ export default function SavedCaptionsPage() {
                     className="absolute right-0 mt-2 w-20 bg-background/90 border
                                   border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
                   >
-                    {[10, 15, 20, 25].map((value) => (
+                    {[25, 50, 100].map((value) => (
                       <button
                         key={value}
                         onClick={() => {

@@ -54,7 +54,7 @@ export function ThemeAwareLogoClient({ isAuthenticated }: ThemeAwareLogoClientPr
           />
         </Link>
       </div>
-      {/* "New" - Primary action, grouped with logo */}
+      {/* Create New - Primary action, grouped with logo */}
       {isAuthenticated && (
         <Link
           href="/new"
@@ -63,7 +63,7 @@ export function ThemeAwareLogoClient({ isAuthenticated }: ThemeAwareLogoClientPr
             isNewActive ? "text-primary" : "text-muted-foreground"
           )}
         >
-          New
+          Create New
         </Link>
       )}
     </div>

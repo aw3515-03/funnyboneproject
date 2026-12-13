@@ -107,8 +107,8 @@ export default function PopularCaptionsPageClient({
   const [isLoading, setIsLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(25);
+  const [visibleCount, setVisibleCount] = useState(25);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
@@ -524,7 +524,7 @@ export default function PopularCaptionsPageClient({
                   className="absolute right-0 mt-2 w-20 bg-background/90 border
                              border-primary/20 rounded-lg shadow-lg overflow-hidden z-50"
                 >
-                  {[10, 15, 20, 25].map((value) => (
+                  {[25, 50, 100].map((value) => (
                     <button
                       key={value}
                       onClick={() => {

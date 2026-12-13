@@ -40,10 +40,10 @@ export default function UserImagesPage() {
   const router = useRouter()
 
   // new states for pagination and dropdown
-  const [visibleCount, setVisibleCount] = useState(10)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [visibleCount, setVisibleCount] = useState(25)
+  const [itemsPerPage, setItemsPerPage] = useState(25)
 
-  const dropdownItems = [10, 15, 20, 25]
+  const dropdownItems = [25, 50, 100]
 
   // Fetch user images with captions on component mount
   useEffect(() => {

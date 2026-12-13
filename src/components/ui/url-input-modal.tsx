@@ -53,6 +53,9 @@ export function UrlInputModal({
               "text-sm sm:text-base md:text-lg",
             ].join(" ")}
           />
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Supported formats: JPG, JPEG, PNG, WEBP, HEIC, GIF
+          </p>
           <div className="flex justify-end gap-3">
             <Button
               variant="outline"

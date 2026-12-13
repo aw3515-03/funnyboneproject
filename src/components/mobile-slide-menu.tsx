@@ -50,7 +50,7 @@ export default function MobileSlideMenu({
 
   const navItems = [
     {
-      label: "New",
+      label: "Create New",
       href: "/new",
       icon: Sparkles,
     },
